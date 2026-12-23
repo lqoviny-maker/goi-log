@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="語彙ログ">
+<link rel="apple-touch-icon" href="vocab_icon.png">
+<link rel="icon" href="vocab_icon.png">
+<title>語彙ログ</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6f4;--bg2:#f3f6f4;--card:#fff;--solid:#fff;--ink:#161b18;--sub:#56635c;--line:#d9e0dc;--field:#f3f6f4;--main:#276749;--on:#fff;--soft:#e6f2ec;--red:#b42318;--redsoft:#fdecea;--r:16px;--fs:16px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101512;--bg2:#101512;--card:#1a211d;--solid:#1a211d;--ink:#eef3f0;--sub:#a3b0a9;--line:#313b35;--field:#101512;--main:#7cc7a2;--on:#0d1a13;--soft:#20362b;--red:#ff9a8f;--redsoft:#3a1f1c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101512;--bg2:#101512;--card:#1a211d;--solid:#1a211d;--ink:#eef3f0;--sub:#a3b0a9;--line:#313b35;--field:#101512;--main:#7cc7a2;--on:#0d1a13;--soft:#20362b;--red:#ff9a8f;--redsoft:#3a1f1c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:var(--fs)/1.6 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(160deg,var(--bg),var(--bg2))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--solid);z-index:6}
+h1,h2,h3,p{margin:0}h1{font-size:18px}h2{font-size:16px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--main);outline-offset:1px}
+input:not([type=checkbox]),textarea,select{width:100%;max-width:100%;min-height:46px;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:9px 12px;font-size:16px}
+textarea{resize:vertical;display:block}
+label{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.pri{background:var(--main);color:var(--on);border-color:var(--main);font-weight:700}
+.danger{color:var(--red)}
+.wrap{max-width:720px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--solid);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
+section,.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;align-items:center}.row>input{flex:1}.row>button{flex:none}
+.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wrapf{display:flex;flex-wrap:wrap;gap:8px}
+.sub{font-size:13px;color:var(--sub)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--field);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;min-height:40px;font-size:14px;color:var(--sub)}
+.seg [aria-pressed=true]{background:var(--solid);color:var(--ink);font-weight:700;box-shadow:0 1px 3px #0003}
+.chip{max-width:100%;overflow-wrap:anywhere;min-height:40px;border-radius:99px;font-size:14px;padding:5px 14px}
+.chip[aria-pressed=true]{background:var(--main);color:var(--on);border-color:var(--main)}
+.cand{text-align:left;display:grid;gap:3px;background:var(--field);width:100%}
+.cand:hover{border-color:var(--main)}
+.tag{max-width:100%;overflow-wrap:anywhere;font-size:13px;background:var(--soft);border-radius:7px;padding:1px 8px}
+.word{font-size:21px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.mean{white-space:pre-wrap;overflow-wrap:anywhere}
+.quote{border-left:3px solid var(--main);padding-left:10px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{background:var(--redsoft);color:var(--red);border-radius:12px;padding:10px 12px;font-size:14px}
+.today{background:var(--main);color:var(--on);border:0;text-align:left;width:100%;border-radius:var(--r);padding:16px;display:grid;gap:4px;overflow-wrap:anywhere}
+.today .dic{background:var(--solid)}
+.today .word{font-size:27px}
+.lnk{color:var(--main);display:inline-flex;align-items:center;min-height:40px;font-size:14px}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--solid);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav .wrap{display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{border:0;background:none;min-height:58px;color:var(--sub);font-size:15px}
+nav [aria-current=page]{color:var(--main);font-weight:700;box-shadow:inset 0 3px var(--main);border-radius:0}
+.badge{background:var(--red);color:var(--card);border-radius:99px;font-size:12px;padding:1px 7px;margin-left:5px}
+.quiz{min-height:270px;align-content:center;text-align:center;justify-items:center}.quiz .word{font-size:32px}.quiz .quote{font-size:19px;text-align:left}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.two button{min-height:56px}
+progress{width:100%;height:8px;accent-color:var(--main)}
+dialog{border:0;border-radius:18px;background:var(--solid);color:var(--ink);padding:20px;width:min(440px,calc(100vw - 32px));max-height:86vh;overflow:auto}
+dialog::backdrop{background:#0008}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:9;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;font-size:14px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--main);font-size:15px;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"＋"}details[open]>summary::before{content:"−"}
+.dic{display:inline-flex;align-items:center;max-width:100%;min-height:40px;padding:5px 14px;border-radius:99px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.linkrow{display:flex;gap:8px;align-items:center;justify-content:space-between}.linkrow button{flex:none}
+.acts{display:flex;justify-content:flex-end;gap:8px}
+.color{display:grid;grid-template-columns:minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:15px;color:inherit;margin:0}.color input{width:64px;height:44px;min-height:44px;padding:4px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--main)}
+.sw{display:flex;align-items:center;gap:8px;text-align:left;font-size:14px}.sw i{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line)}
+.keyitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;overflow-wrap:anywhere}.keyitem .acts{flex-wrap:wrap}
+.cwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.cwrap>button:last-child{font-size:14px;padding:8px 10px}
+.hit{outline:3px solid var(--main);outline-offset:2px}
+hr{border:0;border-top:1px solid var(--line);width:100%;margin:0}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;min-height:40px;margin:0}.check input{width:20px;height:20px;accent-color:var(--main)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header><div class="wrap"><h1>語彙ログ</h1><div class="row"><span class="sub" id="count"></span><button id="openSet">設定</button></div></div></header>
+
+<main class="wrap">
+<section id="tab-add">
+  <div class="note between" id="backupNote" hidden><span id="backupText"></span><button id="backupNow">保存する</button></div>
+  <form class="card" id="form">
+    <div class="between"><h2 id="formTitle">言葉を記録</h2></div>
+    <div class="seg" id="mode"><button type="button" data-v="simple">シンプル</button><button type="button" data-v="full">くわしく</button><button type="button" data-v="bulk" id="bulkTab">まとめて</button></div>
+    <div id="bulk" class="stack" hidden>
+      <div><label for="bulkWords">言葉（1行に1つ。意味はあとで足せます）</label><textarea id="bulkWords" rows="6"></textarea></div>
+      <div><label for="bulkMemo">出典メモ（全部に付きます）</label><input id="bulkMemo" autocomplete="off"><div class="wrapf" data-memos="bulkMemo" style="margin-top:8px"></div></div>
+    </div>
+    <div id="single" class="stack">
+    <div><label for="word">言葉</label><div class="row"><input id="word" placeholder="例：儚い" autocomplete="off" enterkeyhint="search"><button type="button" id="look">調べる</button></div></div>
+    <div id="cands" class="stack" aria-live="polite"></div>
+    <div><div class="between" style="margin-bottom:4px"><label for="meaning" style="margin:0">意味（あとからでも大丈夫）</label><button type="button" id="paste">貼り付け</button></div><textarea id="meaning" rows="2"></textarea></div>
+    <details id="linkBox"><summary>辞書のリンクを登録</summary><div class="stack">
+      <div id="links" class="stack"></div>
+      <div><label for="linkUrl">開きたいページのURL</label><input id="linkUrl" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="コピーしたURLを貼り付け"></div>
+      <div><label for="linkName">表示する名前（空ならサイト名）</label><input id="linkName" autocomplete="off"></div>
+      <button type="button" id="linkAdd">リンクを追加</button>
+    </div></details>
+    <div id="detail" class="stack">
+      <div><label for="reading">読み方</label><input id="reading" autocomplete="off"></div>
+      <div><label for="example">例文・出会った一文（先に書いて調べると、その文に合う意味が出ます）</label><textarea id="example" rows="2"></textarea></div>
+      <div><label for="similar">似た言葉・違いのメモ</label><textarea id="similar" rows="2" placeholder="例：脆い＝壊れやすい。儚い＝消えやすい"></textarea></div>
+      <div><label for="tags">タグ（空白で区切る）</label><input id="tags" autocomplete="off"><div class="wrapf" id="tagHints" style="margin-top:8px"></div></div>
+      <div><label for="cat">どこで知ったか</label><select id="cat"></select></div>
+      <div><label for="memo">出典メモ（書名・ページなど）</label><input id="memo" autocomplete="off"><div class="wrapf" data-memos="memo" style="margin-top:8px"></div></div>
+      <label class="check"><input type="checkbox" id="pin">出典を次の記録でも使う</label>
+    </div>
+    </div>
+    <div class="row"><button type="button" id="cancel" hidden>やめる</button><button class="pri" id="save" style="flex:1">記録する</button></div>
+  </form>
+</section>
+
+<section id="tab-list" hidden>
+  <div class="card">
+    <input id="q" type="search" placeholder="言葉・意味・例文・タグを検索" aria-label="記録を検索">
+    <div class="two"><div><label for="sort">並び順</label><select id="sort"><option value="new">新しい順</option><option value="kana">五十音順</option><option value="weak">覚えていない順</option></select></div>
+    <div><label for="filter">絞り込み</label><select id="filter"></select></div></div>
+  </div>
+  <div class="between"><span class="sub" id="shown"></span><button id="copyList">表示中をコピー</button></div>
+  <div id="list" class="stack"></div>
+</section>
+
+<section id="tab-review" hidden><div class="today" id="today" hidden></div><div class="stack" id="review"></div></section>
+</main>
+
+<nav><div class="wrap"><button data-tab="add">記録</button><button data-tab="list">一覧</button><button data-tab="review">復習<span class="badge" id="due" hidden></span></button></div></nav>
+
+<dialog id="set"><div class="stack">
+  <div class="between"><h2>設定</h2><button id="closeSet">閉じる</button></div>
+  <details id="themeBox"><summary>色と見た目</summary><div class="stack">
+    <div class="two" id="presets"></div>
+    <label class="color">メインの色（ボタンなど）<input type="color" id="c-main"></label>
+    <label class="color">背景の色<input type="color" id="c-bg"></label>
+    <label class="color">背景の色2（下に向かって混ざる）<input type="color" id="c-bg2"></label>
+    <label class="color">カードの色<input type="color" id="c-card"></label>
+    <label class="color">文字の色<input type="color" id="c-ink"></label>
+    <div><label for="c-alpha">カードの透明度 <span id="v-alpha"></span></label><input type="range" id="c-alpha" min="0" max="90" step="5"></div>
+    <div><label for="c-r">角の丸み</label><input type="range" id="c-r" min="0" max="28" step="2"></div>
+    <div><label for="c-fs">文字の大きさ</label><input type="range" id="c-fs" min="14" max="20" step="1"></div>
+    <p class="note" id="contrast" hidden>文字が読みにくい組み合わせです。文字の色か、背景・カードの色を変えてみてください。</p>
+    <button type="button" class="pri" id="themeReset">最初の見た目に戻す</button>
+  </div></details>
+  <hr>
+  <details id="dictBox"><summary>検索できる辞書を増やす</summary><div class="stack">
+    <p class="sub">使いたい辞書サイトで「儚い」を検索し、開いた結果ページのURLを貼り付けてください。ほかの言葉でも同じように探せるボタンになります。</p>
+    <div id="dictList" class="stack"></div>
+    <div><label for="dictName">辞書の名前</label><input id="dictName" autocomplete="off"></div>
+    <div><label for="dictUrl">「儚い」で検索した結果のURL</label><input id="dictUrl" inputmode="url" autocapitalize="off" autocomplete="off"></div>
+    <button type="button" id="dictAdd">辞書を追加</button>
+  </div></details>
+  <hr>
+  <div class="stack" id="aiBox">
+    <h2>AIの使い方</h2>
+    <div><label for="aiMode">AIに聞くタイミング</label><select id="aiMode"><option value="each">毎回1回だけ聞く</option><option value="miss">辞書にないときだけ聞く（節約）</option><option value="tap">ボタンを押したときだけ聞く</option></select></div>
+    <p class="sub" id="aiUse"></p>
+  </div>
+  <details id="keyBox"><summary><span>APIキー <span class="sub" id="keyState"></span></span></summary><div class="stack">
+    <p class="sub">1回の検索で使うキーは、一番上の1つだけです。上限やエラーのときだけ次のキーに切り替えます。</p>
+    <div id="keyList" class="stack"></div>
+    <div><label for="keyProvider">種類</label><select id="keyProvider"></select></div>
+    <div><label for="keyVal">APIキー</label><input id="keyVal" type="password" autocomplete="off" placeholder="APIキーを貼り付け"></div>
+    <div><label for="keyLabel">見分ける名前（なくても大丈夫）</label><input id="keyLabel" autocomplete="off"></div>
+    <div><label for="keyModel">モデル名（空ならおすすめを使う）</label><input id="keyModel" autocomplete="off" autocapitalize="off"></div>
+    <button type="button" class="pri" id="keyAdd">追加して確認</button>
+    <p class="sub">キーはこの端末のブラウザに保存され、書き出すファイルには入りません。Geminiの上限はプロジェクトごとなので、同じプロジェクトのキーを増やしても使える量は増えません。</p>
+  </div></details>
+  <p class="sub" id="keyClaude" hidden>このページは外部と通信できないため、APIキーの代わりにClaudeが意味を答えます。APIキーを使うのは、GitHubなどに置いたファイル版です。</p>
+  <hr>
+  <h2>バックアップ</h2><p class="sub" id="lastBackup"></p>
+  <div class="two"><button id="exp">書き出す</button><button id="imp">読み込む</button></div>
+  <button id="csv">表計算・Anki用にCSVで書き出す</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <p class="sub">読み込んでも今の記録は消えません。まだない記録だけを追加します。</p>
+  <hr><button class="danger" id="wipe">すべての記録を削除</button>
+</div></dialog>
+<dialog id="ask"><div class="stack"><p id="askText"></p><div class="two"><button id="askNo">やめる</button><button class="pri" id="askYes"></button></div></div></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const KEY='kotobamemo_entries_v2', GKEY='kotobamemo_gemini_key_v2', PREF='kotobamemo_prefs_v3';
+const CATS=['小説','新書・実用書','人から','ネット・SNS','新聞・記事','動画・映画','その他'];
+const TAG_HINTS=['小説で使いたい','レポート向き','会話で使いたい'];
+const STEPS=[3,7,14,30,60]; // 「覚えた」を続けたときの復習間隔（日）
+    const LOCAL_DICTIONARY = {
+      '杳として': [
+        { label: '標準・簡潔', reading: 'ようとして', meaning: '暗くはっきりしないさま。また、その後の行方や消息がまったくわからないさま。' },
+        { label: '文語・文学的', reading: 'ようとして', meaning: '遠く遥かに隔たって見えぬ様子。転じて消息が途絶えてつかめないこと（「杳として知れない」）。' },
+        { label: '日常・口語的', reading: 'ようとして', meaning: '手がかりがゼロで、行方や状況がさっぱり分からないこと。' }
+      ],
+      '瑕疵': [
+        { label: '標準・簡潔', reading: 'かし', meaning: 'きず。欠点。法律や契約で、本来あるべき品質や性能が欠けていること。' },
+        { label: '文語・文学的', reading: 'かし', meaning: '玉についたわずかな瑕（きず）の意から転じ、完全であるべきものに潜む欠陥や落ち度。' },
+        { label: '日常・口語的', reading: 'かし', meaning: '隠れていたミスや不具合、欠陥のこと。' }
+      ],
+      '齟齬': [
+        { label: '標準・簡潔', reading: 'そご', meaning: '物事が食い違ってかみ合わないこと。意見や認識のずれ。' },
+        { label: '文語・文学的', reading: 'そご', meaning: '上下の歯がかみ合わないさまから転じ、互いの主張や予定が合わずに食い違うこと。' },
+        { label: '日常・口語的', reading: 'そご', meaning: '話の食い違いや、認識のズレ、ボタンの掛け違い。' }
+      ],
+      '敷衍': [
+        { label: '標準・簡潔', reading: 'ふえん', meaning: '意味や内容をおし広げて、わかりやすく説明すること。' },
+        { label: '文語・文学的', reading: 'ふえん', meaning: '一つの理や命題を広く展開し、具体例を交えて説き明かすこと。' },
+        { label: '日常・口語的', reading: 'ふえん', meaning: '短い説明を、噛み砕いたり例を足したりして広げること。' }
+      ],
+      '蓋然性': [
+        { label: '標準・簡潔', reading: 'がいぜんせい', meaning: 'ある事柄が実際に起こる確実さの度合い。もっともらしさ。' },
+        { label: '文語・文学的', reading: 'がいぜんせい', meaning: '絶対の必然ではないが、筋道立てて考えれば十分にあり得るという確からしさ。' },
+        { label: '日常・口語的', reading: 'がいぜんせい', meaning: '「たぶんそうなるだろう」と言える確率や可能性の高さ。' }
+      ],
+      '瓦解': [
+        { label: '標準・簡潔', reading: 'がかい', meaning: '組織や計画、仕組みなどが根本から崩れ去ること。' },
+        { label: '文語・文学的', reading: 'がかい', meaning: '屋根瓦が一枚崩れると全体が雪崩を打つように、秩序や体系が脆くも崩壊するさま。' },
+        { label: '日常・口語的', reading: 'がかい', meaning: '土台ごと一気に崩れてダメになること。' }
+      ],
+      '狡猾': [
+        { label: '標準・簡潔', reading: 'こうかつ', meaning: '悪賢いこと。ずる賢く人を欺こうとするさま。' },
+        { label: '文語・文学的', reading: 'こうかつ', meaning: '表向きは穏やかでも、裏で巧みに網を張り巡らせて利を貪る卑劣な賢さ。' },
+        { label: '日常・口語的', reading: 'こうかつ', meaning: '計算高くて、人をうまく利用するずる賢さ。' }
+      ],
+      '婉曲': [
+        { label: '標準・簡潔', reading: 'えんきょく', meaning: '表現が遠回しで、角が立たないように穏やかであるさま。' },
+        { label: '文語・文学的', reading: 'えんきょく', meaning: '露骨な断定を避け、言葉の綾や余韻によって真意を柔らかく滲ませる言い回し。' },
+        { label: '日常・口語的', reading: 'えんきょく', meaning: 'ズバッと言わずに、遠回しにマイルドに伝えること。' }
+      ],
+      '跋扈': [
+        { label: '標準・簡潔', reading: 'ばっこ', meaning: '悪人や悪事、望ましくないものが好き勝手にのさばること。' },
+        { label: '文語・文学的', reading: 'ばっこ', meaning: '大魚が網を跳ね越えるように、秩序を無視して我が物顔に横行するさま。' },
+        { label: '日常・口語的', reading: 'ばっこ', meaning: '厄介なものや悪い連中が好き勝手にはびこっている状態。' }
+      ],
+      '忖度': [
+        { label: '標準・簡潔', reading: 'そんたく', meaning: '他人の気持ちや意図を推し量ること。' },
+        { label: '文語・文学的', reading: 'そんたく', meaning: '言葉に表されぬ相手の真意を、静かに胸のうちで推し測る心遣い。' },
+        { label: '日常・口語的', reading: 'そんたく', meaning: '空気を読んで「たぶんこうしてほしいんだろうな」と先回りすること。' }
+      ],
+      '忸怩たる': [
+        { label: '標準・簡潔', reading: 'じくじたる', meaning: '自分の行いや不甲斐なさを深く恥じるさま。' },
+        { label: '文語・文学的', reading: 'じくじたる', meaning: '己の至らなさに胸が締めつけられ、悔恨と羞恥の念が去らない様子。' },
+        { label: '日常・口語的', reading: 'じくじたる', meaning: '情けなくて、穴があったら入りたいくらい恥ずかしく悔しい気持ち。' }
+      ],
+      '網羅': [
+        { label: '標準・簡潔', reading: 'もうら', meaning: 'すべてを漏れなく集め、取り入れること。' },
+        { label: '文語・文学的', reading: 'もうら', meaning: '天に網を張り地を囲むように、細大漏らさず悉く収めること。' },
+        { label: '日常・口語的', reading: 'もうら', meaning: '抜け漏れなく全部カバーしていること。' }
+      ],
+      '涵養': [
+        { label: '標準・簡潔', reading: 'かんよう', meaning: '水が自然と染み込むように、ゆっくりと知識や品性を養い育てること。' },
+        { label: '文語・文学的', reading: 'かんよう', meaning: '急がず焦らず、日々の積み重ねによって心の奥底に豊かな土壌を育むこと。' },
+        { label: '日常・口語的', reading: 'かんよう', meaning: '時間をかけてじっくり身につけ、育てていくこと。' }
+      ],
+      '邂逅': [
+        { label: '標準・簡潔', reading: 'かいこう', meaning: '思いがけなく巡り合うこと。偶然の出会い。' },
+        { label: '文語・文学的', reading: 'かいこう', meaning: '予期せぬ時に運命に導かれるようにして訪れる、印象深い巡り逢い。' },
+        { label: '日常・口語的', reading: 'かいこう', meaning: 'たまたまの嬉しい出会い、思わぬ再会のこと。' }
+      ],
+      '刹那': [
+        { label: '標準・簡潔', reading: 'せつな', meaning: 'きわめて短い時間。一瞬。' },
+        { label: '文語・文学的', reading: 'せつな', meaning: '指を一度弾く間にも満たぬ、儚く消えゆく今この一瞬。' },
+        { label: '日常・口語的', reading: 'せつな', meaning: 'ほんの一瞬、まばたきする間くらい短い時間。' }
+      ],
+      '諧謔': [
+        { label: '標準・簡潔', reading: 'かいぎゃく', meaning: '気の利いた冗談。ユーモアや機知に富んだおかしみ。' },
+        { label: '文語・文学的', reading: 'かいぎゃく', meaning: '単なる笑いにとどまらず、鋭い観察や知性を背景に漂う品のある滑稽味。' },
+        { label: '日常・口語的', reading: 'かいぎゃく', meaning: 'センスのいい冗談、クスッと笑える皮肉やユーモア。' }
+      ]
+    };
+
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const day=(add=0,d=new Date())=>{const x=new Date(d);x.setDate(x.getDate()+add);return[x.getFullYear(),x.getMonth()+1,x.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
+const inClaude=!!window.claude;
+
+// ---------- 辞書リンク ----------
+const SITES=[[/(^|\.)kotobank\.jp$/,'コトバンク'],[/^ejje\.weblio\.jp$/,'Weblio英和辞典'],[/^thesaurus\.weblio\.jp$/,'Weblio類語辞典'],[/(^|\.)weblio\.jp$/,'Weblio辞書'],[/(^|\.)wiktionary\.org$/,'ウィクショナリー'],[/(^|\.)wikipedia\.org$/,'ウィキペディア']];
+// 共有文の中にURLが混ざっていても取り出す。http(s)以外は受け付けない
+function toLink(text,name){
+  const m=String(text||'').match(/https?:\/\/[^\s<>"」』）]+/i);if(!m)return null;
+  try{const u=new URL(m[0]),h=u.hostname.toLowerCase();return{url:u.href,name:String(name||'').trim()||(SITES.find(x=>x[0].test(h))||[0,h.replace(/^www\./,'')])[1]}}catch{return null}
+}
+const cleanLinks=l=>(Array.isArray(l)?l:[]).map(x=>x&&toLink(x.url,x.name)).filter(Boolean);
+const linkChips=e=>e.links.length?`<div class="wrapf">${e.links.map(l=>`<a class="dic" target="_blank" rel="noopener noreferrer" href="${esc(l.url)}">${esc(l.name)}</a>`).join('')}</div>`:'';
+
+// ---------- 保存データ ----------
+let prefs={mode:'simple',pin:false,sort:'new',aiMode:'each',backup:'',since:day()};
+try{prefs={...prefs,...JSON.parse(store.get(PREF)||'{}')}}catch{}
+const savePrefs=()=>store.set(PREF,JSON.stringify(prefs));
+const newId=()=>`km-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+function sanitize(list){
+  if(!Array.isArray(list))throw new Error('format');
+  const s=v=>typeof v==='string'?v:'';
+  return list.filter(e=>e&&typeof e==='object'&&s(e.word).trim()).map(e=>({...e,id:s(e.id)||newId(),word:s(e.word),reading:s(e.reading),meaning:s(e.meaning),
+    nuanceSource:s(e.nuanceSource)||s(e.dictType),example:s(e.example),similar:s(e.similar),sourceCategory:s(e.sourceCategory),sourceMemo:s(e.sourceMemo),
+    tags:Array.isArray(e.tags)?e.tags.filter(t=>typeof t==='string'&&t):[],
+    review:{level:Math.min(STEPS.length,Math.max(0,Number(e.review?.level)||0)),due:/^\d{4}-\d\d-\d\d$/.test(e.review?.due)?e.review.due:'',seen:!!e.review?.seen},
+    links:cleanLinks(e.links),
+    createdAt:isNaN(Date.parse(e.createdAt))?new Date().toISOString():s(e.createdAt)}));
+}
+let entries=[];
+{const raw=store.get(KEY);try{entries=raw?sanitize(JSON.parse(raw)):[]}catch{store.set(KEY+'_broken',raw)}}
+function commit(next){
+  if(!store.set(KEY,JSON.stringify(next))){toast('保存できませんでした。ブラウザの設定や空き容量を確認してください');return false}
+  entries=next;refresh();return true;
+}
+
+// ---------- 共通 ----------
+let tt;function toast(m){(document.querySelector('dialog[open]')||document.body).append($('toast'));$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2600)}
+let onYes=null;
+function ask(text,yes,fn){$('askText').textContent=text;$('askYes').textContent=yes;onYes=fn;$('ask').showModal()}
+$('askNo').onclick=()=>$('ask').close();
+$('askYes').onclick=()=>{$('ask').close();const f=onYes;onYes=null;f&&f()};
+const ready=()=>entries.filter(e=>e.meaning.trim());
+const dueList=()=>ready().filter(e=>!e.review.due||e.review.due<=day());
+function showTab(t){
+  for(const x of['add','list','review'])$('tab-'+x).hidden=x!==t;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(t==='review'&&!quiz)renderReview();
+  scrollTo(0,0);
+}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)};
+
+let links=[];
+function renderLinks(){$('links').innerHTML=links.map((l,i)=>`<div class="linkrow"><a class="dic" target="_blank" rel="noopener noreferrer" href="${esc(l.url)}">${esc(l.name)}</a><button type="button" class="danger" data-x="${i}">外す</button></div>`).join('')}
+$('links').onclick=e=>{const b=e.target.closest('[data-x]');if(b){links.splice(b.dataset.x,1);renderLinks()}};
+function addLink(){
+  if(!$('linkUrl').value.trim()){$('linkUrl').focus();toast('URLを貼り付けてください');return false}
+  const l=toLink($('linkUrl').value,$('linkName').value);if(!l){$('linkUrl').focus();toast('URLを確認してください（https://から始まるもの）');return false}
+  links=[...links.filter(x=>x.url!==l.url),l];$('linkUrl').value=$('linkName').value='';renderLinks();return true;
+}
+$('linkAdd').onclick=()=>{if(addLink())toast('追加しました。最後に「記録する」か「更新する」を押してください')};
+for(const k of['linkUrl','linkName'])$(k).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('linkAdd').click()}};
+
+// ---------- 記録フォーム ----------
+let editing='',picked=null,formSource='';
+const F=['word','reading','meaning','example','similar','memo'];
+function setMode(m,keep){
+  if(!keep){prefs.mode=m;savePrefs()}
+  if(editing&&m==='bulk')m='simple';
+  $('bulkTab').hidden=!!editing;$('bulk').hidden=m!=='bulk';$('single').hidden=m==='bulk';$('detail').hidden=m!=='full';
+  $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));
+  if(!editing)$('save').textContent=m==='bulk'?'まとめて記録する':'記録する';
+}
+$('mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.v)};
+$('cat').innerHTML='<option value="">選ばない</option>'+CATS.map(c=>`<option>${c}</option>`).join('');
+$('pin').checked=prefs.pin;$('pin').onchange=()=>{prefs.pin=$('pin').checked;savePrefs()};
+const readTags=()=>[...new Set($('tags').value.split(/[\s,、，]+/).filter(Boolean))];
+function renderTagHints(){
+  const all=[...new Set([...TAG_HINTS,...entries.flatMap(e=>e.tags)])].slice(0,12),on=readTags();
+  $('tagHints').innerHTML=all.map(t=>`<button type="button" class="chip" aria-pressed="${on.includes(t)}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+}
+function renderMemos(){
+  const l=[...new Set([...entries].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(e=>e.sourceMemo).filter(Boolean))].slice(0,6);
+  document.querySelectorAll('[data-memos]').forEach(x=>{x.innerHTML=l.map(m=>`<button type="button" class="chip" data-m="${esc(m)}">${esc(m)}</button>`).join('');
+    x.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;$(x.dataset.memos).value=b.dataset.m;const c=entries.find(k=>k.sourceMemo===b.dataset.m&&k.sourceCategory)?.sourceCategory;if(c&&x.dataset.memos==='memo'){if(![...$('cat').options].some(o=>o.value===c))$('cat').add(new Option(c));$('cat').value=c}}});
+}
+$('tags').oninput=renderTagHints;
+$('tagHints').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,c=readTags();$('tags').value=(c.includes(t)?c.filter(x=>x!==t):[...c,t]).join(' ');renderTagHints()};
+// 候補から入れた読み・意味は、言葉を変えたら消す（自分で書いた分は残す）
+function dropPicked(){if(!picked)return;if($('reading').value===picked.reading)$('reading').value='';if($('meaning').value===picked.meaning){$('meaning').value='';formSource=''}if(picked.url){links=links.filter(l=>l.url!==picked.url);renderLinks()}picked=null}
+$('word').oninput=()=>{if(picked&&$('word').value.trim()!==picked.word)dropPicked()};
+$('word').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!e.isComposing&&e.keyCode!==229)performLookup($('word').value)}};
+const addText=(a,b)=>a.trim()?a.trimEnd()+'\n'+b:b;
+$('paste').hidden=inClaude||!navigator.clipboard?.readText;
+$('paste').onclick=async()=>{
+  try{const t=(await navigator.clipboard.readText()).trim();if(!t)return toast('コピーした文章がありません');$('meaning').value=addText($('meaning').value,t);formSource=formSource||'貼り付け';toast('貼り付けました')}
+  catch{$('meaning').focus();toast('意味の欄を長押しして貼り付けてください')}
+};
+$('look').onclick=()=>performLookup($('word').value);
+function resetForm(){
+  links=[];renderLinks();$('linkUrl').value=$('linkName').value='';$('linkBox').open=false;editing='';picked=null;formSource='';lookupSeq++;$('cands').innerHTML='';
+  F.forEach(k=>{if(k!=='memo'||!prefs.pin)$(k).value=''});$('tags').value='';if(!prefs.pin)$('cat').value='';
+  $('formTitle').textContent='言葉を記録';$('save').textContent='記録する';$('cancel').hidden=true;setMode(prefs.mode,true);renderTagHints();
+}
+$('cancel').onclick=resetForm;
+$('form').onsubmit=e=>{e.preventDefault();if(prefs.mode==='bulk'&&!editing)submitBulk();else submit()};
+function submitBulk(){
+  const have=new Set(entries.map(e=>e.word)),all=$('bulkWords').value.split(/\n/).map(w=>w.trim()).filter(Boolean),memo=$('bulkMemo').value.trim();
+  if(!all.length){$('bulkWords').focus();return toast('言葉を1行に1つずつ入力してください')}
+  const words=[...new Set(all)].filter(w=>!have.has(w)),t=Date.now(),cat=entries.find(e=>memo&&e.sourceMemo===memo)?.sourceCategory||'';
+  const add=words.map((word,i)=>({id:newId(),links:[],word,reading:'',meaning:'',example:'',similar:'',sourceMemo:memo,sourceCategory:cat,tags:[],nuanceSource:'',review:{level:0,due:'',seen:false},createdAt:new Date(t-i).toISOString()}));
+  if(add.length&&!commit([...add,...entries]))return;
+  $('bulkWords').value='';toast(`${add.length}語を記録しました${all.length-add.length?`（重複${all.length-add.length}語は省略）`:''}`);
+}
+function submit(force){
+  const v=Object.fromEntries(F.map(k=>[k,$(k).value.trim()]));
+  if(!v.word){$('word').focus();return toast('言葉を入力してください')}
+  if(!force&&entries.some(x=>x.word===v.word&&x.id!==editing))return ask(`「${v.word}」はもう記録されています。もう1件記録しますか？`,'記録する',()=>submit(true));
+  if($('linkUrl').value.trim()&&!addLink()){$('linkBox').open=true;return}
+  const data={links:[...links],word:v.word,reading:v.reading,meaning:v.meaning,example:v.example,similar:v.similar,sourceMemo:v.memo,sourceCategory:$('cat').value,tags:readTags(),nuanceSource:v.meaning?(formSource||'自分で入力'):''};
+  const was=editing;
+  const next=was?entries.map(x=>x.id===was?{...x,...data}:x):[{id:newId(),...data,review:{level:0,due:'',seen:false},createdAt:new Date().toISOString()},...entries];
+  if(!commit(next))return;
+  resetForm();toast(was?'更新しました':v.meaning?'記録しました':'記録しました。意味は一覧から足せます');if(was)showTab('list');
+}
+function startEdit(id,look){
+  const x=entries.find(e=>e.id===id);if(!x)return;resetForm();editing=id;formSource=x.nuanceSource;
+  $('word').value=x.word;$('reading').value=x.reading;$('meaning').value=x.meaning;$('example').value=x.example;$('similar').value=x.similar;$('memo').value=x.sourceMemo;$('tags').value=x.tags.join(' ');links=x.links.map(l=>({...l}));renderLinks();$('linkBox').open=!look;
+  if(x.sourceCategory&&![...$('cat').options].some(o=>o.value===x.sourceCategory))$('cat').add(new Option(x.sourceCategory));
+  $('cat').value=x.sourceCategory;renderTagHints();
+  $('formTitle').textContent='記録を編集';$('save').textContent='更新する';$('cancel').hidden=false;setMode(look?prefs.mode:'full',true);
+  showTab('add');$('form').scrollIntoView({block:'start'});scrollBy(0,-70);if(look)performLookup(x.word);
+}
+
+// ---------- 意味を調べる ----------
+    const WIKT_ORIGIN = 'https://ja.wiktionary.org';
+    const KANA_ONLY = /^[ぁ-ゖァ-ヺー]+$/;
+    let lookupSeq = 0; // 古い検索結果が後から割り込むのを防ぐ番号
+
+    function normalizeWord(raw) {
+      return String(raw || '').normalize('NFKC').replace(/[\s「」『』。、|#<>\[\]{}]/g, '');
+    }
+
+    // 活用形から見出し語の候補を作る（例：儚く → 儚い、腑に落ちた → 腑に落ちる）
+    function lemmaCandidates(word) {
+      const out = [word];
+      const add = w => { if (w && w.length > 0 && !out.includes(w)) out.push(w); };
+      const cut = s => (word.length > s.length && word.endsWith(s)) ? word.slice(0, -s.length) : null;
+      const U_ROW = {
+        わ:'う', い:'う', え:'う', か:'く', き:'く', け:'く', が:'ぐ', ぎ:'ぐ', げ:'ぐ',
+        さ:'す', し:'す', せ:'す', た:'つ', ち:'つ', て:'つ', な:'ぬ', に:'ぬ', ね:'ぬ',
+        ば:'ぶ', び:'ぶ', べ:'ぶ', ま:'む', み:'む', め:'む', ら:'る', り:'る', れ:'る'
+      };
+      // 形容詞
+      for (const s of ['くなかった', 'くない', 'かった', 'ければ', 'くて', 'く', 'さ', 'き', 'げ']) {
+        const b = cut(s); if (b) add(b + 'い');
+      }
+      // 〜する・〜たる・〜な など
+      for (const s of ['していた', 'している', 'される', 'させる', 'しない', 'します', 'する', 'した', 'して', 'たる', 'として', 'な', 'に', 'と', 'だ', 'の']) {
+        const b = cut(s); if (b && b.length >= 2) add(b);
+      }
+      // 動詞の「て・た」形
+      const teTa = [
+        [['って', 'った'], ['う', 'つ', 'る']], [['んで', 'んだ'], ['む', 'ぶ', 'ぬ']],
+        [['いて', 'いた'], ['く']], [['いで', 'いだ'], ['ぐ']], [['して', 'した'], ['す']],
+        [['ている', 'ていた', 'て', 'た'], ['る']]
+      ];
+      for (const [ends, bases] of teTa) for (const s of ends) {
+        const b = cut(s); if (b) bases.forEach(x => add(b + x));
+      }
+      // 動詞の「ない・ます」形など
+      for (const s of ['なかった', 'ない', 'ました', 'ません', 'ます', 'たい', 'ず', 'ぬ', 'れる', 'られる', 'ば']) {
+        const b = cut(s); if (!b) continue;
+        add(b + 'る');
+        const u = U_ROW[b.slice(-1)];
+        if (u) add(b.slice(0, -1) + u);
+      }
+      return out.slice(0, 40);
+    }
+
+    async function wiktApi(params) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 10000);
+      try {
+        const qs = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...params });
+        const res = await fetch(`${WIKT_ORIGIN}/w/api.php?${qs}`, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // 候補のうち実在する見出しを、候補の順番どおりに返す
+    async function findExistingTitles(words) {
+      const data = await wiktApi({ action: 'query', titles: words.join('|'), redirects: '1' });
+      const q = data.query || {};
+      const map = {};
+      [...(q.normalized || []), ...(q.redirects || [])].forEach(r => { map[r.from] = r.to; });
+      const exists = new Set((q.pages || []).filter(p => !p.missing && !p.invalid).map(p => p.title));
+      const found = [];
+      for (const w of words) {
+        let t = w;
+        for (let i = 0; i < 3 && map[t]; i++) t = map[t];
+        if (exists.has(t) && !found.some(f => f.page === t)) found.push({ word: w, page: t });
+      }
+      return found;
+    }
+
+    function cleanText(node) {
+      const c = node.cloneNode(true);
+      c.querySelectorAll('dl,ul,ol,table,style,script,rt,rp,sup.reference,.mw-editsection,figure').forEach(x => x.remove());
+      return c.textContent.replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    // WiktionaryのHTMLから、日本語の節の読み・品詞・語義だけを取り出す
+    function parseWiktionary(html, page) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const POS = /(名詞|動詞|形容|副詞|成句|慣用句|ことわざ|諺|連語|連体詞|接続詞|感動詞|間投詞|助詞|助動詞|接頭|接尾|熟語|サ変)/;
+      const SKIP = /(発音|関連|翻訳|訳語|派生|語源|由来|類義|対義|同義|参照|脚注|出典|用例|活用|異表記|複合|アナグラム|符号|コード|画像)/;
+      const h2s = [...doc.querySelectorAll('h2')].map(h => h.textContent);
+      const target = h2s.some(t => t.includes('日本語')) ? '日本語' : (h2s.some(t => t.includes('漢字')) ? '漢字' : null);
+      if (h2s.length && !target) return { reading: '', defs: [], link: null };
+
+      let inSection = !h2s.length, pos = '', skip = false;
+      let reading = KANA_ONLY.test(page) ? page : '';
+      const defs = [], loose = [];
+      let link = null;
+
+      const pushDef = (text, li) => {
+        if (!text) return;
+        const a = li && [...li.querySelectorAll('a')].find(x => !x.closest('dl,ul') && x.textContent.trim());
+        // 「→儚い」「儚いを参照」のような案内だけの行は、移動先として扱う
+        if (a) {
+          const rest = text.replace(a.textContent.trim(), '').replace(/[「」『』\s。、→⇒()（）]/g, '');
+          if (/^(|を?参照|を?見よ|に同じ|の漢字表記|の平仮名表記|のひらがな表記|の別表記|の異表記)$/.test(rest)) {
+            if (!link) link = a.textContent.trim();
+            if (/参照|見よ|→|⇒|表記/.test(text) || rest === '') { loose.push({ pos, meaning: text }); return; }
+          }
+        }
+        if (!defs.some(d => d.meaning === text)) defs.push({ pos, meaning: text });
+      };
+
+      doc.querySelectorAll('h2,h3,h4,h5,h6,p,ol').forEach(el => {
+        const tag = el.tagName;
+        if (tag === 'H2') { inSection = !!target && el.textContent.includes(target); pos = ''; skip = false; return; }
+        if (!inSection) return;
+        if (/^H/.test(tag)) {
+          const t = cleanText(el);
+          skip = SKIP.test(t);
+          if (!skip && POS.test(t)) pos = t.replace(/[\s\d:：]+$/, '');
+          return;
+        }
+        if (skip || el.parentElement.closest('li,table,dl')) return;
+        if (tag === 'P') {
+          if (!reading) {
+            const m = el.textContent.match(/[（(【]\s*([ぁ-ゖー][ぁ-ゖー\s・]*)/);
+            const ruby = [...el.querySelectorAll('rt')].map(r => r.textContent).join('');
+            if (m) reading = m[1].replace(/[\s・]/g, '');
+            else if (KANA_ONLY.test(ruby)) reading = ruby;
+          }
+          const t = cleanText(el);
+          if (/。$/.test(t) && t.length > 8) loose.push({ pos, meaning: t });
+          return;
+        }
+        for (const li of el.children) {
+          if (li.tagName !== 'LI') continue;
+          const head = cleanText(li);
+          const sub = [...li.children].filter(x => x.tagName === 'OL').flatMap(o => [...o.children]);
+          if (sub.length) sub.forEach(s => pushDef((head ? `${head} ` : '') + cleanText(s), s));
+          else pushDef(head, li);
+        }
+      });
+      return { reading, defs: (defs.length ? defs : (link ? [] : loose)).slice(0, 8), link };
+    }
+
+    async function fetchWiktPage(page) {
+      const data = await wiktApi({ action: 'parse', page, prop: 'text', redirects: '1', disableeditsection: '1', disabletoc: '1' });
+      if (!data.parse) return { reading: '', defs: [], link: null };
+      return parseWiktionary(data.parse.text, page);
+    }
+
+    // 戻り値: { items: 語義カード, suggestions: 近い見出し語 }
+    async function fetchWiktionary(word) {
+      const found = await findExistingTitles(lemmaCandidates(word));
+      for (const f of found.slice(0, 4)) {
+        let page = f.page;
+        let r = await fetchWiktPage(page);
+        if (!r.defs.length && r.link && r.link !== page) {
+          const next = await fetchWiktPage(r.link);
+          if (next.defs.length) { next.reading = next.reading || r.reading; page = r.link; r = next; }
+        }
+        if (r.defs.length) {
+          return {
+            suggestions: [],
+            items: r.defs.map((d, i) => ({
+              label: d.pos || `語義${i + 1}`, word: f.word, reading: r.reading, meaning: d.meaning,
+              source: 'Wiktionary', url: `${WIKT_ORIGIN}/wiki/${encodeURIComponent(page)}`
+            }))
+          };
+        }
+      }
+      const s = await wiktApi({ action: 'query', list: 'search', srsearch: word, srlimit: '8', srnamespace: '0' });
+      const suggestions = ((s.query && s.query.search) || []).map(x => x.title).filter(t => t !== word);
+      return { items: [], suggestions };
+    }
+
+    // このページではClaudeに意味を聞く（キー不要）
+    async function fetchClaude(word,ctx) {
+      const sample = window.claude ? await window.claude.use('sample') : null;
+      if (!sample) throw { code: 'unavailable' };
+      const list = await sample.json(`日本語の国語辞典の編集者として、次のJSON文字列の言葉の意味を説明してください: ${JSON.stringify(word)}${ctx?`\n次の文の中での意味を最初に書いてください: ${JSON.stringify(ctx)}`:''}
+活用形やひらがなの場合は、辞書の見出し語（一般的な表記）に直してください。複数の読みや語義があれば区別してください。
+実在を確認できない言葉なら、推測せず空の配列 [] を返してください。
+JSON配列だけを返してください。要素は最大4つで、最初の1〜2件は辞書的な語義、続けて「文学的」「口語的」な言い換えを1件ずつ:
+[{"label":"語義・品詞","word":"見出し語","reading":"ひらがなの読み","meaning":"1〜2文の意味"}]`);
+      if (!Array.isArray(list)) throw { code: 'invalid_json' };
+      return list.filter(c => c && typeof c.meaning === 'string' && c.meaning).slice(0, 5).map(c => ({
+        label: String(c.label || '語義'), word: String(c.word || word), reading: String(c.reading || ''),
+        meaning: c.meaning, source: 'Claude'
+      }));
+    }
+
+    function claudeErrorMessage(e) {
+      const c = e && e.code;
+      if (c === 'not_granted') return 'Claudeの使用が許可されていません。ページを開き直して「許可」を選ぶと調べられます。';
+      if (c === 'rate_limited') return 'Claudeの利用上限に達しました。時間をおいて試してください。';
+      if (c === 'unavailable') return 'この画面ではClaudeに接続できません。Claudeアプリで開いてください。';
+      return '意味を取得できませんでした。もう一度「調べる」を押してください。';
+    }
+
+
+async function performLookup(raw){
+  const word=normalizeWord(raw);if(!word){$('word').focus();return toast('言葉を入力してください')}
+  const seq=++lookupSeq;
+  if(!editing){if(picked&&picked.word!==word)dropPicked();$('word').value=word}
+  const ctx=ctxOf();
+  const st={word,ai:[],wikt:[],sug:[],notes:[],info:'',pending:0,asked:false,saved:false,
+    local:(Object.hasOwn(LOCAL_DICTIONARY,word)?LOCAL_DICTIONARY[word]:[]).map(c=>({...c,word,source:'内蔵辞書'}))};
+  const show=()=>{if(seq===lookupSeq)renderCands(st)};
+  st.ask=again=>{ // AIに聞くのはここだけ
+    st.asked=true;st.pending++;if(again)st.ai=[];
+    askAI(word,again,ctx).then(x=>{st.ai=x.items;st.info=x.info;st.saved=!!x.saved},e=>{st.notes.push(e.note||claudeErrorMessage(e))}).then(()=>{st.pending--;show()});show();
+  };
+  const cached=!!aiCache[cacheKey(word,ctx)]?.length,mode=prefs.aiMode;
+  if(cached||(canAI()&&mode==='each'))st.ask();
+  if(!inClaude){
+    st.pending++;
+    fetchWiktionary(word).then(r=>{st.wikt=r.items;st.sug=r.suggestions},()=>{st.notes.push('Wiktionaryにつながりませんでした。通信状態を確認してください。')}).then(()=>{
+      st.pending--;if(seq===lookupSeq&&!st.asked&&mode==='miss'&&canAI()&&!st.wikt.length&&!st.local.length)st.ask();show()});
+  }else if(!st.asked&&mode==='miss'&&!st.local.length)st.ask();
+  show();
+}
+const dicts=()=>(Array.isArray(prefs.dicts)?prefs.dicts:[]).filter(d=>d&&typeof d.name==='string'&&/^https?:\/\/.*\{word\}/.test(d.url));
+function renderCands(st){
+  const items=[...st.ai,...st.local,...st.wikt],enc=encodeURIComponent(st.word);
+  $('cands').innerHTML=(items.length?'<p class="sub">近い意味をタップ。「追記」なら、いくつかを組み合わせられます</p>':'')+items.map((c,i)=>`<div class="cwrap"><button type="button" class="cand" data-i="${i}"><span class="sub">${esc(c.label)}・${esc(c.source)}</span><b>${esc(c.word)}${c.reading?`（${esc(c.reading)}）`:''}</b><span>${esc(c.meaning)}</span></button><button type="button" data-add="${i}">追記</button></div>`).join('')
+   +(st.pending?'<p class="sub">調べています…</p>':'')+(st.info?`<p class="sub">${esc(st.info)}</p>`:'')
+   +(!st.pending&&canAI()&&(!st.asked||st.saved)?`<button type="button" data-ai="1">${st.saved?'AIに聞き直す':'AIにも聞く'}（1回分）</button>`:'')
+   +st.notes.map(n=>`<p class="note">${esc(n)}</p>`).join('')
+   +(!items.length&&!st.pending&&!st.notes.length?`<p class="sub">「${esc(st.word)}」の意味は見つかりませんでした。</p>`:'')
+   +(!items.length&&st.sug.length?`<div class="wrapf">${st.sug.map(s=>`<button type="button" class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:'')
+   +`<div class="wrapf">${st.wikt.length?`<a class="lnk" target="_blank" rel="noopener" href="${esc(st.wikt[0].url)}">出典：ウィクショナリー（CC BY-SA）</a>`:''}<a class="lnk" target="_blank" rel="noopener" href="https://kotobank.jp/search?q=${enc}&t=all">コトバンクで探す</a><a class="lnk" target="_blank" rel="noopener" href="https://www.weblio.jp/content/${enc}">Weblioで探す</a>${dicts().map(d=>`<a class="lnk" target="_blank" rel="noopener" href="${esc(d.url.replaceAll('{word}',enc))}">${esc(d.name)}で探す</a>`).join('')}</div>`;
+  $('cands').onclick=e=>{
+    if(e.target.closest('[data-ai]')){st.notes=[];st.info='';const again=st.saved;st.saved=false;return st.ask(again)}
+    const s=e.target.closest('[data-s]');if(s)return performLookup(s.dataset.s);
+    const p=e.target.closest('[data-add]');
+    if(p){const c=items[p.dataset.add];if(!editing)$('word').value=c.word;if(!$('reading').value)$('reading').value=c.reading||'';
+      $('meaning').value=addText($('meaning').value,c.meaning);formSource=[...new Set([...formSource.split('＋').filter(Boolean),c.source])].join('＋');
+      if(c.url){const l=toLink(c.url);if(!links.some(k=>k.url===l.url)){links.push(l);renderLinks()}}
+      p.textContent='済';p.disabled=true;return toast('意味に追記しました')}
+    const b=e.target.closest('[data-i]');if(!b)return;const c=items[b.dataset.i];
+    if(!editing)$('word').value=c.word;
+    $('reading').value=c.reading||'';$('meaning').value=c.meaning;formSource=c.source;if(picked?.url)links=links.filter(l=>l.url!==picked.url);picked={word:$('word').value,reading:c.reading||'',meaning:c.meaning};
+    if(c.url){const l=toLink(c.url);if(!links.some(k=>k.url===l.url)){links.push(l);picked.url=l.url}}renderLinks();
+    lookupSeq++;$('cands').innerHTML='';toast('意味を入れました');
+  };
+}
+
+// ---------- AI（1回の検索で使うキーは1つ。失敗したときだけ次のキーへ） ----------
+const AI_CACHE='kotobamemo_ai_cache_v1', KEYS='kotobamemo_api_keys_v1';
+const PROVIDERS={
+  gemini:{name:'Gemini',model:'gemini-2.5-flash',test:'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1'},
+  openai:{name:'OpenAI',model:'gpt-4o-mini',url:'https://api.openai.com/v1/chat/completions',test:'https://api.openai.com/v1/models'},
+  groq:{name:'Groq',model:'llama-3.3-70b-versatile',url:'https://api.groq.com/openai/v1/chat/completions',test:'https://api.groq.com/openai/v1/models'},
+  openrouter:{name:'OpenRouter',model:'google/gemini-2.5-flash',url:'https://openrouter.ai/api/v1/chat/completions',test:'https://openrouter.ai/api/v1/key'}
+};
+let apiKeys=[];
+try{const a=JSON.parse(store.get(KEYS)||'[]');if(Array.isArray(a))apiKeys=a.filter(k=>k&&typeof k.key==='string'&&k.key.trim()&&Object.hasOwn(PROVIDERS,k.provider)).map(k=>({id:String(k.id||newId()),provider:k.provider,label:String(k.label||''),model:String(k.model||''),key:k.key.trim(),enabled:k.enabled!==false}))}catch{}
+apiKeys=apiKeys.filter((k,i)=>apiKeys.findIndex(x=>x.key===k.key)===i);
+const saveKeys=()=>store.set(KEYS,JSON.stringify(apiKeys));
+{ // 前の版で登録した1つのキーを引き継ぐ。移したら元は消す（残すと削除しても復活するため）
+  const old=(store.get(GKEY)||'').trim();
+  if(old){if(!apiKeys.some(k=>k.key===old))apiKeys.push({id:newId(),provider:'gemini',label:'',model:'',key:old,enabled:true});if(saveKeys())store.del(GKEY)}
+}
+const keyName=k=>PROVIDERS[k.provider].name+(k.label?`（${k.label}）`:'');
+const activeKeys=()=>apiKeys.filter(k=>k.enabled);
+const canAI=()=>inClaude||activeKeys().length>0;
+
+function aiError(e){
+  const s=e&&e.status;
+  if(s===400||s===401||s===403)return'キーかモデル名が正しくないか、使用が許可されていません';
+  if(s===402)return'残高が足りません';
+  if(s===429)return'利用上限に達しています';
+  if(s===404)return'モデルが見つかりません。モデル名を確認してください';
+  if(s>=500)return'サーバーが混み合っています';
+  if(e&&e.name==='AbortError')return'20秒以内に返事がありませんでした';
+  if(e&&e.bad)return'答えの形が崩れていました。もう一度試してください';
+  return'通信できませんでした';
+}
+async function aiFetch(url,opt){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(url,{...opt,signal:c.signal});if(!r.ok)throw Object.assign(new Error('HTTP'),{status:r.status});return await r.json()}finally{clearTimeout(t)}
+}
+// 指示も答えも短くして、使うトークンを減らす
+const ctxOf=()=>$('example').value.trim().slice(0,200);
+const cacheKey=(w,ctx)=>ctx?w+'\n'+ctx:w;
+const aiPrompt=(w,ctx)=>`国語辞典の編集者として言葉${JSON.stringify(w)}を説明。${ctx?`文脈:${JSON.stringify(ctx)}。`:''}活用形は見出し語に直す。JSONだけを返す:{"w":"見出し語","r":"ひらがなの読み","m":["${ctx?'この文脈での意味':'辞書的な意味'}","文学的な言い換え","口語的な言い換え"]} 各50字以内。実在を確認できない語は"m":[]`;
+function parseAI(text,word,ctx){
+  let o;try{const s=String(text||'');o=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1))}catch{throw Object.assign(new Error('bad'),{bad:true})}
+  if(!o||!Array.isArray(o.m))throw Object.assign(new Error('bad'),{bad:true});
+  return o.m.slice(0,3).map((m,i)=>({label:[ctx?'この文での意味':'標準','文学的','口語的'][i],word:String(o.w||word),reading:String(o.r||''),meaning:String(m||'').trim()})).filter(c=>c.meaning);
+}
+async function askKey(k,word,ctx){
+  const p=PROVIDERS[k.provider],json={'Content-Type':'application/json'};
+  if(k.provider==='gemini'){
+    const call=(model,light)=>aiFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{...json,'x-goog-api-key':k.key},
+      body:JSON.stringify({contents:[{parts:[{text:aiPrompt(word,ctx)}]}],generationConfig:{responseMimeType:'application/json',temperature:.3,...(light?{maxOutputTokens:600,thinkingConfig:{thinkingBudget:0}}:{})}})});
+    let d;
+    if(k.model)d=await call(k.model,false);
+    else try{d=await call(p.model,true)}catch(e){if(e.status!==404)throw e;d=await call('gemini-flash-latest',false)}
+    return{text:d.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join(''),tokens:d.usageMetadata?.totalTokenCount||0};
+  }
+  const d=await aiFetch(p.url,{method:'POST',headers:{...json,Authorization:`Bearer ${k.key}`},body:JSON.stringify({model:k.model||p.model,messages:[{role:'user',content:aiPrompt(word,ctx)}]})});
+  return{text:d.choices?.[0]?.message?.content,tokens:d.usage?.total_tokens||0};
+}
+// 一度聞いた言葉の答えは端末に残し、次からは使用量0で出す
+let aiCache={};try{const c=JSON.parse(store.get(AI_CACHE)||'{}');if(c&&typeof c==='object'&&!Array.isArray(c))aiCache=c}catch{}
+function remember(word,items){
+  delete aiCache[word];aiCache[word]=items;
+  const ks=Object.keys(aiCache);ks.slice(0,Math.max(0,ks.length-300)).forEach(k=>delete aiCache[k]);
+  store.set(AI_CACHE,JSON.stringify(aiCache));
+}
+function countUse(tokens){const u=prefs.use?.d===day()?prefs.use:{d:day(),n:0,t:0};prefs.use={d:u.d,n:u.n+1,t:u.t+tokens};savePrefs()}
+const rest={},asking={}; // 上限に達したキーは1分休ませる／同じ言葉の問い合わせは1つにまとめる
+function askAI(word,again,ctx){
+  const id=cacheKey(word,ctx);
+  if(!again&&Array.isArray(aiCache[id])&&aiCache[id].length)return Promise.resolve({items:aiCache[id],info:'前に調べた答えです（AIの使用0回）',saved:true});
+  return asking[id]??=(async()=>{
+    if(inClaude){const items=await fetchClaude(word,ctx);if(items.length)remember(id,items);return{items,info:''}}
+    const errs=[],all=activeKeys(),fresh=all.filter(k=>!(rest[k.id]>Date.now()));
+    for(const k of fresh.length?fresh:all){
+      try{
+        const r=await askKey(k,word,ctx);countUse(r.tokens);
+        const items=parseAI(r.text,word,ctx).map(c=>({...c,source:keyName(k)}));
+        if(items.length)remember(id,items);
+        return{items,info:errs.length?`${errs.join('／')}。${keyName(k)}で調べました`:''};
+      }catch(e){
+        if(e.status===429)rest[k.id]=Date.now()+60000;
+        errs.push(`${keyName(k)}：${aiError(e)}`);
+        if(e.bad||e.name==='AbortError')break; // すでに使用量がかかった可能性があるので、続けて聞かない
+      }
+    }
+    throw Object.assign(new Error('ai'),{note:errs.join('／')});
+  })().finally(()=>{delete asking[id]});
+}
+
+// ---------- 今日の一語・バックアップのお知らせ ----------
+let openToday=false,quiz=null;
+function renderHome(){
+  const r=ready(),t=$('today');t.hidden=!r.length||!!quiz;
+  if(r.length){const h=[...day()].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),x=[...r].sort((a,b)=>a.id<b.id?-1:1)[h%r.length];
+    t.innerHTML=`<span>今日の一語</span><span class="word">${esc(x.word)}</span>`+(openToday?`<span>${x.reading?esc(x.reading)+'　':''}${esc(x.meaning)}</span>${linkChips(x)}`:'<span>タップで意味を見る</span>');}
+  const base=prefs.backup||prefs.since,days=Math.round((Date.parse(day())-Date.parse(base))/864e5),show=entries.length>=5&&days>=14;
+  $('backupNote').hidden=!show;$('backupText').textContent=prefs.backup?`最後のバックアップから${days}日たちました`:'まだバックアップがありません';
+  $('lastBackup').textContent=prefs.backup?`最後に書き出した日：${prefs.backup.replaceAll('-','/')}`:'まだ書き出していません';
+}
+$('today').onclick=e=>{if(e.target.closest('a'))return;openToday=!openToday;renderHome()};
+
+// ---------- 一覧 ----------
+$('sort').value=prefs.sort;$('sort').onchange=()=>{prefs.sort=$('sort').value;savePrefs();renderList()};
+$('q').oninput=$('filter').onchange=()=>renderList();
+function renderFilter(){
+  const cur=$('filter').value,tags=[...new Set(entries.flatMap(e=>e.tags))],cats=[...new Set(entries.map(e=>e.sourceCategory).filter(Boolean))],books=[...new Set(entries.map(e=>e.sourceMemo).filter(Boolean))];
+  $('filter').innerHTML='<option value="">すべて</option><option value="nomean">意味がまだない</option><option value="weak">まだ覚えていない</option>'
+   +(tags.length?`<optgroup label="タグ">${tags.map(t=>`<option value="t:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup>`:'')
+   +(books.length?`<optgroup label="本・出典">${books.map(t=>`<option value="m:${esc(t)}">${esc(t)}（${entries.filter(e=>e.sourceMemo===t).length}語）</option>`).join('')}</optgroup>`:'')
+   +(cats.length?`<optgroup label="知った場所">${cats.map(t=>`<option value="c:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup>`:'');
+  $('filter').value=cur;if($('filter').selectedIndex<0)$('filter').value='';
+}
+const level=e=>!e.review.seen?'未復習':e.review.level===0?'まだ':e.review.level>=4?'定着':'覚えかけ';
+let shownList=[];
+$('copyList').onclick=async()=>{
+  const t=shownList.map(e=>[`${e.word}${e.reading?`（${e.reading}）`:''}${e.meaning?`：${e.meaning}`:''}`,e.example&&`例：${e.example}`,e.sourceMemo&&`出典：${e.sourceMemo}`].filter(Boolean).join('\n')).join('\n\n');
+  try{await navigator.clipboard.writeText(t);toast(`${shownList.length}語をコピーしました`)}catch{toast('コピーできませんでした')}
+};
+// 「似た言葉」のメモに、記録済みの言葉があれば飛べるようにする
+const related=e=>e.similar?entries.filter(x=>x.id!==e.id&&x.word!==e.word&&x.word.length>1&&e.similar.includes(x.word)).slice(0,8):[];
+function jumpTo(id){
+  $('q').value='';$('filter').value='';renderList();
+  const c=[...$('list').children].find(x=>x.dataset.id===id);if(!c)return;
+  c.scrollIntoView({block:'center'});c.classList.add('hit');setTimeout(()=>c.classList.remove('hit'),2000);
+}
+function renderList(){
+  const q=$('q').value.trim().toLowerCase(),f=$('filter').value;
+  let l=entries.filter(e=>(!f||(f==='nomean'?!e.meaning:f==='weak'?e.meaning&&e.review.level<2:f[0]==='t'?e.tags.includes(f.slice(2)):f[0]==='m'?e.sourceMemo===f.slice(2):e.sourceCategory===f.slice(2)))
+    &&(!q||[e.word,e.reading,e.meaning,e.example,e.similar,e.sourceMemo,...e.tags].some(s=>s.toLowerCase().includes(q))));
+  const s=prefs.sort;
+  l.sort((a,b)=>s==='kana'?(a.reading||a.word).localeCompare(b.reading||b.word,'ja'):s==='weak'?a.review.level-b.review.level||b.createdAt.localeCompare(a.createdAt):b.createdAt.localeCompare(a.createdAt));
+  shownList=l;$('shown').textContent=`${l.length}語を表示中`;$('copyList').hidden=!l.length;
+  $('list').innerHTML=l.map(e=>`<article class="card" data-id="${esc(e.id)}"><div><h3 class="word">${esc(e.word)}</h3>${e.reading?`<span class="sub">${esc(e.reading)}</span>`:''}</div>
+   ${e.meaning?`<p class="mean">${esc(e.meaning)}</p>`:`<button data-look="${esc(e.id)}">意味を調べて足す</button>`}
+   ${e.example?`<p class="quote">${esc(e.example)}</p>`:''}${e.similar?`<p class="mean"><span class="sub">似た言葉：</span>${esc(e.similar)}</p>`:''}${related(e).length?`<div class="wrapf">${related(e).map(x=>`<button class="chip" data-jump="${esc(x.id)}">${esc(x.word)}を見る</button>`).join('')}</div>`:''}
+   <div class="wrapf">${[e.meaning?level(e):'',...e.tags,e.sourceCategory].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+   ${linkChips(e)}<p class="sub">${day(0,new Date(e.createdAt)).replaceAll('-','/')}${e.sourceMemo?'・'+esc(e.sourceMemo):''}</p>
+   <div class="acts"><button data-edit="${esc(e.id)}">編集</button><button class="danger" data-del="${esc(e.id)}">削除</button></div></article>`).join('')
+   ||`<div class="card"><p>${entries.length?'条件に合う記録がありません。':'まだ記録がありません。気になった言葉を1つ記録してみましょう。'}</p></div>`;
+}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.jump)jumpTo(d.jump);else if(d.edit)startEdit(d.edit);else if(d.look)startEdit(d.look,true);
+  else if(d.del){const x=entries.find(k=>k.id===d.del);ask(`「${x.word}」を削除しますか？`,'削除する',()=>{if(commit(entries.filter(k=>k.id!==x.id))){if(editing===x.id)resetForm();toast('削除しました')}})}};
+
+// ---------- 復習 ----------
+let quizType='mean';
+// 例文の中の言葉を隠す。活用していても漢字の部分が合えば隠す
+function cloze(e){
+  if(!e.example)return null;const stem=e.word.replace(/[ぁ-ゖ]+$/,'');
+  for(const w of[e.word,stem])if(w&&(w===e.word||/[一-龠々]/.test(w))&&e.example.includes(w))return e.example.split(w).join('＿＿＿');
+  return null;
+}
+const pool=all=>(all?ready():dueList()).filter(e=>quizType==='mean'||cloze(e));
+function startQuiz(practice){const l=pool(practice).map(e=>e.id);for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}quiz={ids:l.slice(0,20),i:0,ok:0,open:false,practice};renderReview()}
+function renderReview(){
+  const box=$('review');renderHome();
+  if(quiz)quiz.ids=quiz.ids.filter((id,i)=>i<quiz.i||ready().some(e=>e.id===id));
+  if(!quiz){const d=pool(false).length,a=pool(true).length;
+    box.innerHTML=`<div class="card"><h2>復習</h2><div class="seg"><button data-type="mean" aria-pressed="${quizType==='mean'}">意味を思い出す</button><button data-type="cloze" aria-pressed="${quizType==='cloze'}">例文の穴埋め</button></div>
+     <p>${d?`今日の復習は<b>${d}語</b>です。`:a?'今日の復習は終わりました。':quizType==='cloze'?'例文にその言葉が入った記録があると、穴埋めができます。':'意味つきの記録があると、復習できます。'}</p>
+     ${d?'<button class="pri" data-go="0">復習を始める</button>':''}${a?'<button data-go="1">すべての言葉で練習する</button>':''}
+     <p class="sub">「覚えた」を続けると、次は3日後、7日後、14日後、30日後、60日後に出ます。「まだ」は翌日です。すべての言葉での練習は、この間隔を変えません。</p></div>`;return}
+  const e=entries.find(x=>x.id===quiz.ids[quiz.i]);
+  if(!e){box.innerHTML=`<div class="card quiz"><h2>おつかれさまでした</h2><p>${quiz.i}語のうち${quiz.ok}語を覚えていました。</p><button class="pri" data-end="1">終わる</button></div>`;return}
+  const c=quizType==='cloze';
+  box.innerHTML=`<div class="between"><span class="sub">${quiz.i+1} / ${quiz.ids.length}</span><button data-end="1">やめる</button></div><progress max="${quiz.ids.length}" value="${quiz.i}"></progress>
+   <div class="card quiz">${c?`<p class="quote">${esc(quiz.open?e.example:cloze(e))}</p>${quiz.open?'':`<p class="sub">ヒント：${esc(e.meaning)}</p>`}`:`<p class="word">${esc(e.word)}</p>`}
+   ${quiz.open?`${c?`<p class="word">${esc(e.word)}</p>`:''}<p class="sub">${esc(e.reading)}</p><p class="mean">${esc(e.meaning)}</p>${linkChips(e)}${!c&&e.example?`<p class="sub">${esc(e.example)}</p>`:''}`:''}</div>
+   ${quiz.open?'<div class="two"><button data-r="0">まだ</button><button class="pri" data-r="1">覚えた</button></div>':'<button class="pri" data-open="1">答えを見る</button>'}`;
+}
+$('review').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.type)quizType=d.type;else if(d.go)return startQuiz(d.go==='1');else if(d.end)quiz=null;else if(d.open)quiz.open=true;
+  else if(d.r){const ok=d.r==='1',id=quiz.ids[quiz.i];
+    if(!quiz.practice&&!commit(entries.map(x=>{if(x.id!==id)return x;const lv=ok?Math.min(STEPS.length,x.review.level+1):0;return{...x,review:{level:lv,due:day(ok?STEPS[lv-1]:1),seen:true}}})))return;
+    if(ok)quiz.ok++;quiz.i++;quiz.open=false}
+  renderReview()};
+
+// ---------- 色と見た目 ----------
+const PRESETS={'若葉':['#276749','#f3f6f4','#f3f6f4','#ffffff','#161b18',0],'藤':['#6b4fa0','#f1ecfa','#dfe8fb','#ffffff','#231d33',25],'空':['#1f6699','#e4f2fb','#f7fbff','#ffffff','#14232e',25],'桜':['#ad3f66','#fdeef3','#fff8ee','#ffffff','#33191f',25],'夕焼け':['#a8480f','#ffe3cf','#f6d5e4','#ffffff','#33201a',35],'夜':['#8fb8ff','#0f1626','#251a3a','#1f2940','#eef2fb',30]};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const hex=a=>'#'+a.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>hex(rgb(a).map((x,i)=>x*(1-t)+rgb(b)[i]*t)); // tだけbに近づける
+const lum=h=>{const[r,g,b]=rgb(h).map(x=>(x/=255)<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const fromPreset=n=>{const p=PRESETS[n];return{main:p[0],bg:p[1],bg2:p[2],card:p[3],ink:p[4],alpha:p[5],r:prefs.theme?.r??16,fs:prefs.theme?.fs??16}};
+function validTheme(t){
+  if(!t||typeof t!=='object'||!['main','bg','bg2','card','ink'].every(k=>/^#[0-9a-f]{6}$/i.test(t[k])))return null;
+  const n=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;return{...t,alpha:n(t.alpha,0,90,0),r:n(t.r,0,28,16),fs:n(t.fs,14,20,16)};
+}
+function applyTheme(){
+  const t=prefs.theme=validTheme(prefs.theme),st=document.documentElement.style;
+  for(const k of['bg','bg2','card','solid','ink','sub','line','field','main','on','soft','red','redsoft','r','fs'])st.removeProperty('--'+k);
+  st.colorScheme='';$('contrast').hidden=true;if(!t)return;
+  const a=t.alpha/100,mid=mix(t.bg,t.bg2,.5),face=mix(t.card,mid,a),dark=lum(face)<.2,red=dark?'#ff9a8f':'#b42318';
+  const v={bg:t.bg,bg2:t.bg2,card:`rgba(${rgb(t.card)},${1-a})`,solid:t.card,ink:t.ink,sub:mix(t.ink,face,.28),line:mix(face,t.ink,.18),field:mix(face,t.ink,.05),main:t.main,on:ratio('#ffffff',t.main)>=ratio('#111111',t.main)?'#ffffff':'#111111',soft:mix(face,t.main,.16),red,redsoft:mix(face,red,.12),r:t.r+'px',fs:t.fs+'px'};
+  for(const k in v)st.setProperty('--'+k,v[k]);st.colorScheme=dark?'dark':'light';
+  $('contrast').hidden=Math.min(ratio(t.ink,face),ratio(t.ink,t.card))>=4.5;
+}
+function renderTheme(){
+  const t=prefs.theme||fromPreset('若葉');
+  for(const k of['main','bg','bg2','card','ink','alpha','r','fs'])$('c-'+k).value=t[k];
+  $('v-alpha').textContent=t.alpha+'%';
+}
+$('presets').innerHTML=Object.entries(PRESETS).map(([n,p])=>`<button type="button" class="sw" data-p="${n}"><i style="background:linear-gradient(135deg,${p[0]} 50%,${p[1]} 50%)"></i>${n}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('[data-p]');if(b){prefs.theme=fromPreset(b.dataset.p);savePrefs();applyTheme();renderTheme()}};
+for(const k of['main','bg','bg2','card','ink','alpha','r','fs'])$('c-'+k).oninput=()=>{
+  prefs.theme={...(prefs.theme||fromPreset('若葉')),[k]:['alpha','r','fs'].includes(k)?+$('c-'+k).value:$('c-'+k).value};savePrefs();applyTheme();$('v-alpha').textContent=prefs.theme.alpha+'%'};
+$('themeReset').onclick=()=>{prefs.theme=null;savePrefs();applyTheme();renderTheme();toast('最初の見た目に戻しました')};
+
+// ---------- 設定 ----------
+$('openSet').onclick=()=>{renderKeys();renderTheme();renderDicts();$('set').showModal()};$('closeSet').onclick=()=>$('set').close();
+function renderDicts(){$('dictList').innerHTML=dicts().map((d,i)=>`<div class="linkrow"><b>${esc(d.name)}</b><button type="button" class="danger" data-d="${i}">削除</button></div>`).join('')}
+$('dictList').onclick=e=>{const i=e.target.dataset.d;if(i===undefined)return;prefs.dicts=dicts().filter((_,k)=>k!=i);savePrefs();renderDicts()};
+$('dictAdd').onclick=()=>{
+  const name=$('dictName').value.trim(),raw=($('dictUrl').value.match(/https?:\/\/\S+/)||[''])[0];
+  if(!name){$('dictName').focus();return toast('辞書の名前を入力してください')}
+  const url=raw.replace(/%E5%84%9A%E3%81%84|儚い/gi,'{word}');
+  if(!url.includes('{word}')){$('dictUrl').focus();return toast('「儚い」が入ったURLを貼り付けてください')}
+  prefs.dicts=[...dicts().filter(d=>d.name!==name),{name,url}];savePrefs();$('dictName').value=$('dictUrl').value='';renderDicts();toast('追加しました');
+};
+$('keyProvider').innerHTML=Object.entries(PROVIDERS).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
+$('keyProvider').onchange=()=>{$('keyModel').placeholder=PROVIDERS[$('keyProvider').value].model};$('keyProvider').onchange();
+$('aiMode').value=prefs.aiMode;if($('aiMode').selectedIndex<0)$('aiMode').value=prefs.aiMode='each';
+$('aiMode').onchange=()=>{prefs.aiMode=$('aiMode').value;savePrefs()};
+const keyStatus={};
+function renderKeys(){
+  $('keyBox').hidden=inClaude;$('keyClaude').hidden=!inClaude;
+  $('keyState').textContent=apiKeys.length?`${apiKeys.length}件登録`:'未登録';
+  const u=prefs.use?.d===day()?prefs.use:{n:0,t:0};
+  $('aiUse').textContent=(inClaude?'':`今日の使用：${u.n}回${u.t?`・${u.t.toLocaleString()}トークン`:''}。`)+'一度聞いた言葉は、次から使用0回で出します。';
+  $('keyList').innerHTML=apiKeys.map((k,i)=>`<div class="keyitem"><label class="check"><input type="checkbox" data-on="${esc(k.id)}" ${k.enabled?'checked':''}><span><b>${esc(keyName(k))}</b>　…${esc(k.key.slice(-4))}</span></label><p class="sub">${esc(k.model||PROVIDERS[k.provider].model)}${keyStatus[k.id]?'・'+esc(keyStatus[k.id]):''}</p>
+   <div class="acts">${i?`<button data-top="${esc(k.id)}">先に使う</button>`:''}<button data-test="${esc(k.id)}">確認</button><button class="danger" data-rm="${esc(k.id)}">削除</button></div></div>`).join('');
+}
+async function testKey(k){
+  keyStatus[k.id]='確認中…';renderKeys();
+  try{await aiFetch(PROVIDERS[k.provider].test,{headers:k.provider==='gemini'?{'x-goog-api-key':k.key}:{Authorization:`Bearer ${k.key}`}});keyStatus[k.id]='使えます'}catch(e){keyStatus[k.id]=aiError(e)}
+  renderKeys();
+}
+$('keyAdd').onclick=()=>{
+  const key=$('keyVal').value.trim();if(!key){$('keyVal').focus();return toast('APIキーを入力してください')}
+  if(apiKeys.some(k=>k.key===key))return toast('同じキーがもう登録されています');
+  const k={id:newId(),provider:$('keyProvider').value,label:$('keyLabel').value.trim(),model:$('keyModel').value.trim(),key,enabled:true};
+  apiKeys.push(k);if(!saveKeys()){apiKeys.pop();return toast('保存できませんでした')}
+  for(const x of['keyVal','keyLabel','keyModel'])$(x).value='';toast('追加しました');testKey(k);
+};
+$('keyList').onclick=e=>{const d=e.target.dataset,id=d.on||d.top||d.test||d.rm;if(!id)return;const k=apiKeys.find(x=>x.id===id);if(!k)return;
+  if(d.test)return testKey(k);
+  if(d.on)k.enabled=e.target.checked;else if(d.top)apiKeys=[k,...apiKeys.filter(x=>x!==k)];else{apiKeys=apiKeys.filter(x=>x!==k);toast('削除しました')}
+  saveKeys();renderKeys()};
+async function saveFile(name,text,type){
+  const blob=new Blob([text],{type});
+  if(inClaude){const d=await claude.use('downloads');if(!d)throw 0;return d.save({filename:name,data:blob})}
+  const file=new File([blob],name,{type});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))return navigator.share({files:[file]});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+async function exportData(){
+  try{await saveFile(`goi-log-${day()}.json`,JSON.stringify(entries,null,2),'application/json');prefs.backup=day();savePrefs();renderHome();toast('書き出しました')}
+  catch{toast('書き出しは完了していません')}
+}
+$('csv').onclick=async()=>{
+  if(!entries.length)return toast('まだ記録がありません');
+  // 先頭が = などの文字は、表計算ソフトが式とみなさないようにする
+  const c=v=>`"${String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')}"`;
+  const rows=[['言葉','読み方','意味','例文','似た言葉','タグ','知った場所','出典','記録日'],...entries.map(e=>[e.word,e.reading,e.meaning,e.example,e.similar,e.tags.join(' '),e.sourceCategory,e.sourceMemo,day(0,new Date(e.createdAt))])];
+  try{await saveFile(`goi-log-${day()}.csv`,'\ufeff'+rows.map(x=>x.map(c).join(',')).join('\r\n'),'text/csv');toast('書き出しました')}catch{toast('書き出しは完了していません')}
+};
+$('exp').onclick=$('backupNow').onclick=exportData;
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const f=$('file').files[0];if(!f)return;
+  try{const inc=sanitize(JSON.parse(await f.text())),ids=new Set(entries.map(e=>e.id)),add=inc.filter(e=>!ids.has(e.id)&&ids.add(e.id));
+    if(commit([...entries,...add]))toast(`${add.length}件を追加しました`)}
+  catch{toast('このファイルは読み込めませんでした')}
+  $('file').value='';
+};
+$('wipe').onclick=()=>ask(`${entries.length}件の記録をすべて削除しますか？元には戻せません。`,'削除する',()=>{if(commit([])){quiz=null;resetForm();renderReview();toast('削除しました')}});
+
+function refresh(){
+  $('count').textContent=`${entries.length}語`;const n=dueList().length;$('due').hidden=!n;$('due').textContent=n;
+  renderFilter();renderList();renderHome();renderTagHints();renderMemos();
+}
+applyTheme();savePrefs();resetForm();refresh();showTab('add');
+// オフライン用（vocab_sw.js を同じ場所に置いたときだけ働く）
+if(!inClaude&&location.protocol==='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('vocab_sw.js',{scope:'./vocab_log.html'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
